@@ -22,7 +22,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif; }
-  body { padding-bottom: calc(28px + var(--safe-b)); -webkit-user-select: none; user-select: none; }
+  body { padding-bottom: calc(96px + var(--safe-b)); -webkit-user-select: none; user-select: none; }
   button { font: inherit; color: inherit; }
   .nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; height: calc(52px + var(--safe-t)); padding: var(--safe-t) 10px 0; background: rgba(242,244,247,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .nav .title { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; line-height: 52px; text-align: center; font-weight: 900; font-size: 17px; color: var(--ink); letter-spacing: .06em; pointer-events: none; }
@@ -99,19 +99,38 @@
   .hint { font-size: 12px; color: var(--sub); line-height: 1.6; margin: 8px 4px 0; }
   .ver { text-align: center; color: var(--faint); font-size: 11px; margin-top: 18px; }
 
-  .toast { position: fixed; left: 50%; bottom: calc(28px + var(--safe-b)); transform: translate(-50%, 20px); background: rgba(30,38,52,.92); color: #fff; font-size: 13.5px; font-weight: 700; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 40; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translate(-50%, 20px); background: rgba(30,38,52,.92); color: #fff; font-size: 13.5px; font-weight: 700; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 40; white-space: nowrap; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
-  #updateBanner { display: none; position: fixed; left: 16px; right: 16px; bottom: calc(20px + var(--safe-b)); z-index: 30; background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-weight: 700; font-size: 14px; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  #updateBanner { display: none; position: fixed; left: 16px; right: 16px; bottom: calc(84px + var(--safe-b)); z-index: 30; background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-weight: 700; font-size: 14px; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 8px; padding: 8px 16px calc(8px + var(--safe-b)); background: rgba(242,244,247,.84); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: .5px solid var(--sep); }
+  .tabbar button { flex: 1; max-width: 200px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; font-size: 11px; font-weight: 700; color: var(--faint); padding: 4px 0; cursor: pointer; }
+  .tabbar button svg { width: 24px; height: 24px; }
+  .tabbar button.on { color: var(--ink); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 13px 14px; box-shadow: 0 1px 2px rgba(58,70,89,.04); }
+  .stat small { display: block; font-size: 11.5px; font-weight: 700; color: var(--sub); }
+  .stat b { font-size: 26px; font-weight: 900; color: var(--ink); line-height: 1.3; }
+  .stat b i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--sub); margin-left: 2px; }
+  .stat span { display: block; font-size: 11px; color: var(--faint); margin-top: 1px; }
+  .strip { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; margin-top: 10px; }
+  .strip i { aspect-ratio: 1 / 2.4; border-radius: 3px; background: #EEF0F4; }
+  .strip i.b { background: var(--cloud); }
+  .strip-foot { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--faint); margin-top: 5px; }
 </style>
 </head>
 <body>
 <div class="nav">
-  <div class="title">どんより</div>
+  <div class="title" id="navTitle">どんより</div>
   <button class="icon-btn" id="setBtn" aria-label="設定">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
 </div>
 <main id="main"></main>
+<main id="anaMain" hidden></main>
+<nav class="tabbar" id="tabbar">
+  <button data-tab="cal" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>カレンダー</button>
+  <button data-tab="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>分析</button>
+</nav>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
@@ -119,7 +138,7 @@
 
 <script>
 (() => {
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
@@ -215,6 +234,59 @@
     }
     html += `</div><div class="cal-foot">日付を押すと、どんよりの日になります。もう一度押すと外れます。</div></div>`;
 
+    $('main').innerHTML = html;
+
+    $('todayBtn').onclick = () => toggle(t);
+    $('calPrev').onclick = () => { calMonth = addMonths(calMonth, -1); render(); };
+    $('calNext').onclick = () => { if (calMonth < thisM) { calMonth = addMonths(calMonth, 1); render(); } };
+    $('main').querySelectorAll('[data-day]').forEach((b) => b.onclick = () => { if (b.dataset.day <= t) toggle(b.dataset.day); });
+  }
+
+  // ---------- 分析タブ ----------
+  const TAB_KEY = 'donyori-tab';
+  let tab = 'cal';
+  try { if (localStorage.getItem(TAB_KEY) === 'ana') tab = 'ana'; } catch (_) {}
+  function setTab(t) {
+    tab = t;
+    try { localStorage.setItem(TAB_KEY, t); } catch (_) {}
+    $('main').hidden = t !== 'cal'; $('anaMain').hidden = t !== 'ana';
+    $('tabbar').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    $('navTitle').textContent = t === 'ana' ? '分析' : 'どんより';
+    if (t === 'ana') renderAna(); else render();
+    window.scrollTo(0, 0);
+  }
+  $('tabbar').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== tab) setTab(b.dataset.tab); };
+
+  function renderAna() {
+    const t = todayISO();
+    const list = badDays().filter((k) => k <= t);
+    const byM = countByMonth();
+    const thisM = ymKey(t);
+    let html = '';
+    // 間隔：どんよりの日と日のあいだ（連続した日は1つのかたまりとして数える）
+    const gaps = [];
+    for (let i = 1; i < list.length; i++) { const g = daysBetween(list[i - 1], list[i]); if (g > 1) gaps.push(g); }
+    const avgGap = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+    const last = list[list.length - 1];
+    const nowGap = last ? daysBetween(last, t) : null;
+    let longest = gaps.length ? Math.max(...gaps) : null;
+    let streak = 0, run = 0;
+    for (let i = 0; i < list.length; i++) { run = (i && daysBetween(list[i - 1], list[i]) === 1) ? run + 1 : 1; streak = Math.max(streak, run); }
+    const d30 = list.filter((k) => daysBetween(k, t) < 30).length;
+
+    html += `<div class="stats">
+      <div class="stat"><small>直近30日</small><b>${d30}<i>日</i></b><span>今日をふくむ30日間</span></div>
+      <div class="stat"><small>ふだんの間隔</small><b>${avgGap != null ? avgGap : '―'}<i>${avgGap != null ? '日' : ''}</i></b><span>どんよりから次のどんよりまでの平均</span></div>
+      <div class="stat"><small>いちばん長く空いた</small><b>${longest != null ? longest : '―'}<i>${longest != null ? '日' : ''}</i></b><span>${nowGap != null && longest != null && nowGap > longest ? 'いまが最長を更新中' : 'これまでの最長'}</span></div>
+      <div class="stat"><small>続いたとき</small><b>${streak || '―'}<i>${streak ? '日連続' : ''}</i></b><span>どんよりがいちばん続いた日数</span></div>
+    </div>`;
+
+    // 直近30日の帯
+    html += `<div class="sec">直近30日</div><div class="card"><div class="strip">`;
+    for (let i = 29; i >= 0; i--) { const d = new Date(fromISO(t)); d.setDate(d.getDate() - i); html += `<i class="${data.days[iso(d)] ? 'b' : ''}"></i>`; }
+    const s0 = new Date(fromISO(t)); s0.setDate(s0.getDate() - 29);
+    html += `</div><div class="strip-foot"><span>${mdw(iso(s0))}</span><span>今日</span></div></div>`;
+
     // 月ごとの日数（直近12か月）
     const months = [];
     for (let i = 0; i < 12; i++) months.push(addMonths(thisM, -i));
@@ -228,12 +300,9 @@
       : `<div class="empty-note">記録すると、ここに月ごとの日数が並びます。</div>`;
     html += `</div>`;
 
-    $('main').innerHTML = html;
 
-    $('todayBtn').onclick = () => toggle(t);
-    $('calPrev').onclick = () => { calMonth = addMonths(calMonth, -1); render(); };
-    $('calNext').onclick = () => { if (calMonth < thisM) { calMonth = addMonths(calMonth, 1); render(); } };
-    $('main').querySelectorAll('[data-day]').forEach((b) => b.onclick = () => { if (b.dataset.day <= t) toggle(b.dataset.day); });
+    html += `<div class="ver" style="margin-top:14px">記録 ${badDays().length}日分</div>`;
+    $('anaMain').innerHTML = html;
   }
 
   async function toggle(k) {
@@ -274,7 +343,7 @@
         const d = j.data || j;
         const keys = Object.keys(d.days || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && d.days[k]);
         keys.forEach((k) => { data.days[k] = true; });
-        await save(); closeSheet(); render(); toast(`${keys.length}日分を取りこみました`);
+        await save(); closeSheet(); tab === 'ana' ? renderAna() : render(); toast(`${keys.length}日分を取りこみました`);
       } catch (err) { toast('読みこめませんでした'); }
     };
   };
@@ -283,9 +352,10 @@
   (async () => {
     try { db = await openDB(); const v = await idbGet(); if (v) data = { ...blank(), ...v, days: v.days || {} }; } catch (e) {}
     render();
+    if (tab === 'ana') setTab('ana');
     // 日付が変わったら描き直す
     let lastDay = todayISO();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && todayISO() !== lastDay) { lastDay = todayISO(); calMonth = null; render(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && todayISO() !== lastDay) { lastDay = todayISO(); calMonth = null; tab === 'ana' ? renderAna() : render(); } });
   })();
 
   // ---------- 自動アップデート ----------
