@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>どんより</title>
+<meta name="theme-color" content="#F2F4F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="どんより">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234A5870'/%3E%3Cg fill='%23ECF0F6'%3E%3Ccircle cx='21' cy='37' r='9'/%3E%3Ccircle cx='32' cy='30' r='13'/%3E%3Ccircle cx='43' cy='37' r='8'/%3E%3Crect x='12' y='35' width='40' height='11' rx='5.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F2F4F7; --card: #FFFFFF; --ink: #3A4659; --text: #222935; --sub: #6E7684; --faint: #A6ACB7;
+    --sep: rgba(58,70,89,.10); --cloud: #5D6B85; --cloud-soft: #E3E7EE; --sun: #F2B53A; --sun-soft: #FDF3DC;
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { padding-bottom: calc(28px + var(--safe-b)); -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; }
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; height: calc(52px + var(--safe-t)); padding: var(--safe-t) 10px 0; background: rgba(242,244,247,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .nav .title { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; line-height: 52px; text-align: center; font-weight: 900; font-size: 17px; color: var(--ink); letter-spacing: .06em; pointer-events: none; }
+  .icon-btn { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; color: var(--ink); cursor: pointer; }
+  main { max-width: 520px; margin: 0 auto; padding: 4px 16px 0; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-top: 12px; box-shadow: 0 1px 2px rgba(58,70,89,.04); }
+
+  /* ヒーロー：前回からの日数 */
+  .hero { background: linear-gradient(150deg, #4A5870, #6A7A96); color: #fff; padding: 18px 18px 16px; }
+  .hero .k { font-size: 12.5px; font-weight: 700; opacity: .78; letter-spacing: .04em; }
+  .hero .big { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+  .hero .big b { font-size: 46px; font-weight: 900; line-height: 1.1; letter-spacing: .01em; }
+  .hero .big span { font-size: 16px; font-weight: 700; opacity: .85; }
+  .hero .since { font-size: 12.5px; opacity: .75; margin-top: 2px; }
+  .hero .row { display: flex; gap: 8px; margin-top: 14px; }
+  .hero .row div { flex: 1; background: rgba(255,255,255,.12); border-radius: 12px; padding: 9px 12px; }
+  .hero .row small { display: block; font-size: 11px; font-weight: 700; opacity: .75; }
+  .hero .row b { font-size: 20px; font-weight: 900; }
+  .hero .row b i { font-style: normal; font-size: 12px; font-weight: 700; opacity: .8; margin-left: 2px; }
+
+  /* 今日 */
+  .today { display: flex; align-items: center; gap: 12px; }
+  .today .tx { flex: 1; }
+  .today .tx b { display: block; font-size: 16px; font-weight: 900; color: var(--ink); }
+  .today .tx span { font-size: 12.5px; color: var(--sub); }
+  .today button { border: 0; border-radius: 14px; padding: 12px 16px; font-weight: 900; font-size: 15px; cursor: pointer; background: var(--cloud-soft); color: var(--ink); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .today button.on { background: var(--cloud); color: #fff; }
+  .today button svg { width: 22px; height: 22px; }
+
+  /* カレンダー */
+  .cal-h { display: flex; align-items: center; justify-content: space-between; }
+  .cal-h b { font-size: 16px; font-weight: 900; color: var(--ink); }
+  .cal-h b small { font-size: 12.5px; font-weight: 700; color: var(--sub); margin-left: 6px; }
+  .cal-h .icon-btn { width: 38px; height: 38px; }
+  .cal-h .icon-btn:disabled { opacity: .25; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .grid .wh { text-align: center; font-size: 11px; font-weight: 700; color: var(--faint); padding-bottom: 2px; }
+  .grid .wh.su { color: #D9534F; } .grid .wh.sa { color: #3B6FD8; }
+  .day { position: relative; aspect-ratio: 1 / 1.05; border-radius: 11px; background: #F6F7FA; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 0; padding: 0; transition: transform .12s; }
+  .day:active { transform: scale(.94); }
+  .day .dn { position: absolute; top: 3px; left: 5px; font-size: 10.5px; font-weight: 700; color: var(--sub); }
+  .day svg { width: 62%; height: 62%; margin-top: 7px; }
+  .day.empty { background: transparent; cursor: default; }
+  .day.future { background: transparent; cursor: default; }
+  .day.future .dn { color: var(--faint); }
+  .day.bad { background: var(--cloud); }
+  .day.bad .dn { color: rgba(255,255,255,.75); }
+  .day.today { outline: 2px solid var(--sun); outline-offset: 1px; }
+  .cal-foot { margin-top: 10px; font-size: 12px; color: var(--sub); line-height: 1.6; }
+
+  /* 月ごとの日数 */
+  .sec { font-size: 13px; font-weight: 700; color: var(--sub); margin: 22px 4px 0; }
+  .mrow { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .mrow + .mrow { border-top: 1px solid var(--sep); }
+  .mrow .m { width: 62px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .mrow .bar { flex: 1; height: 10px; border-radius: 99px; background: #F0F2F6; overflow: hidden; }
+  .mrow .bar i { display: block; height: 100%; background: var(--cloud); border-radius: 99px; }
+  .mrow .n { width: 52px; text-align: right; font-size: 14px; font-weight: 900; color: var(--ink); }
+  .mrow .n small { font-size: 11px; font-weight: 700; color: var(--sub); margin-left: 1px; }
+  .mrow.cur .m::after { content: '今月'; display: inline-block; margin-left: 4px; font-size: 10px; color: var(--sub); font-weight: 700; }
+  .empty-note { text-align: center; color: var(--faint); font-size: 13px; padding: 8px 0; line-height: 1.7; }
+
+  /* シート */
+  .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(20,26,36,.32); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 88vh; overflow-y: auto; transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); padding: 8px 16px calc(20px + var(--safe-b)); max-width: 560px; margin: 0 auto; }
+  .sheet:not(.on) { visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+  .sheet.on { transform: none; }
+  .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.15); margin: 0 auto 8px; }
+  .sh-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .sh-h b { font-size: 17px; font-weight: 900; color: var(--ink); }
+  .sh-h button { border: 0; background: none; color: var(--cloud); font-weight: 700; font-size: 15px; padding: 8px; cursor: pointer; }
+  .sub-btn { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font-weight: 700; font-size: 15px; padding: 14px; margin-top: 10px; cursor: pointer; text-align: center; }
+  .hint { font-size: 12px; color: var(--sub); line-height: 1.6; margin: 8px 4px 0; }
+  .ver { text-align: center; color: var(--faint); font-size: 11px; margin-top: 18px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(28px + var(--safe-b)); transform: translate(-50%, 20px); background: rgba(30,38,52,.92); color: #fff; font-size: 13.5px; font-weight: 700; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 40; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #updateBanner { display: none; position: fixed; left: 16px; right: 16px; bottom: calc(20px + var(--safe-b)); z-index: 30; background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-weight: 700; font-size: 14px; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="title">どんより</div>
+  <button class="icon-btn" id="setBtn" aria-label="設定">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</div>
+<main id="main"></main>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<div id="updateBanner">新しいバージョンがあります。タップで更新</div>
+
+<script>
+(() => {
+  const APP_VERSION = '1.0.0';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const todayISO = () => iso(new Date());
+  const daysBetween = (a, b) => Math.round((fromISO(b) - fromISO(a)) / 86400000);
+  const mdw = (s) => { const d = fromISO(s); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
+  const ymKey = (s) => s.slice(0, 7);
+  const CLOUD = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="8" cy="13.5" r="3.6"/><circle cx="12.2" cy="10.6" r="5"/><circle cx="16.4" cy="13.8" r="3.2"/><rect x="4.4" y="13" width="15.4" height="4.6" rx="2.3"/></svg>';
+  const CLOUD_INK = CLOUD.replace('fill="#fff"', 'fill="currentColor"');
+
+  // ---------- 保存（IndexedDB 1件） ----------
+  // data = { days: { 'YYYY-MM-DD': true }, updatedAt }
+  const DB_NAME = 'donyori-db', STORE = 'kv', KEY = 'main';
+  let db = null;
+  const openDB = () => new Promise((res, rej) => {
+    const q = indexedDB.open(DB_NAME, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore(STORE);
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+  const idbGet = () => new Promise((res) => { const r = db.transaction(STORE).objectStore(STORE).get(KEY); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+  const idbPut = (v) => new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, KEY); t.oncomplete = res; t.onerror = () => rej(t.error); });
+  const blank = () => ({ days: {}, updatedAt: 0 });
+  let data = blank();
+  async function save() { data.updatedAt = Date.now(); await idbPut(data); }
+
+  // ---------- 集計 ----------
+  const badDays = () => Object.keys(data.days).filter((k) => data.days[k]).sort();
+  function lastBad() {
+    const t = todayISO();
+    const list = badDays().filter((k) => k <= t);
+    return list.length ? list[list.length - 1] : null;
+  }
+  function countByMonth() {
+    const m = {};
+    badDays().forEach((k) => { const y = ymKey(k); m[y] = (m[y] || 0) + 1; });
+    return m;
+  }
+  const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+
+  // ---------- 表示 ----------
+  let calMonth = null;   // 'YYYY-MM'
+  function render() {
+    const t = todayISO();
+    if (!calMonth) calMonth = ymKey(t);
+    const last = lastBad();
+    const byM = countByMonth();
+    const thisM = ymKey(t), prevM = addMonths(thisM, -1);
+    let html = '';
+
+    // ヒーロー
+    const gap = last ? daysBetween(last, t) : null;
+    html += `<div class="card hero">
+      <div class="k">前回のどんよりから</div>
+      ${last == null ? `<div class="big"><b>―</b></div><div class="since">まだ記録がありません</div>`
+        : gap === 0 ? `<div class="big"><b>今日</b></div><div class="since">今日はどんよりの日</div>`
+        : `<div class="big"><b>${gap}</b><span>日</span></div><div class="since">前回 ${mdw(last)}</div>`}
+      <div class="row">
+        <div><small>今月</small><b>${byM[thisM] || 0}<i>日</i></b></div>
+        <div><small>先月</small><b>${byM[prevM] || 0}<i>日</i></b></div>
+      </div>
+    </div>`;
+
+    // 今日
+    const on = !!data.days[t];
+    html += `<div class="card today">
+      <div class="tx"><b>今日 ${mdw(t)}</b><span>${on ? 'どんよりの日にしています' : '調子が悪ければ押してください'}</span></div>
+      <button id="todayBtn" class="${on ? 'on' : ''}">${CLOUD_INK}${on ? 'どんより中' : 'どんより'}</button>
+    </div>`;
+
+    // カレンダー
+    const [cy, cm] = calMonth.split('-').map(Number);
+    const first = new Date(cy, cm - 1, 1);
+    const dim = new Date(cy, cm, 0).getDate();
+    const canNext = calMonth < thisM;
+    html += `<div class="card">
+      <div class="cal-h">
+        <button class="icon-btn" id="calPrev" aria-label="前の月"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <b>${cy}年${cm}月<small>${byM[calMonth] || 0}日</small></b>
+        <button class="icon-btn" id="calNext" aria-label="次の月" ${canNext ? '' : 'disabled'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+      </div>
+      <div class="grid">${WD.map((w, i) => `<div class="wh ${i === 0 ? 'su' : i === 6 ? 'sa' : ''}">${w}</div>`).join('')}`;
+    for (let i = 0; i < first.getDay(); i++) html += `<div class="day empty"></div>`;
+    for (let d = 1; d <= dim; d++) {
+      const k = `${cy}-${pad(cm)}-${pad(d)}`;
+      let cls = 'day';
+      if (k > t) cls += ' future';
+      if (data.days[k]) cls += ' bad';
+      if (k === t) cls += ' today';
+      html += `<button class="${cls}" data-day="${k}"><span class="dn">${d}</span>${data.days[k] ? CLOUD : ''}</button>`;
+    }
+    html += `</div><div class="cal-foot">日付を押すと、どんよりの日になります。もう一度押すと外れます。</div></div>`;
+
+    // 月ごとの日数（直近12か月）
+    const months = [];
+    for (let i = 0; i < 12; i++) months.push(addMonths(thisM, -i));
+    const firstRec = badDays()[0];
+    const shown = months.filter((m) => m === thisM || (firstRec && m >= ymKey(firstRec)));
+    const max = Math.max(1, ...shown.map((m) => byM[m] || 0));
+    html += `<div class="sec">月ごとの日数</div><div class="card">`;
+    html += firstRec
+      ? shown.map((m) => { const n = byM[m] || 0; const [y, mm] = m.split('-').map(Number);
+          return `<div class="mrow ${m === thisM ? 'cur' : ''}"><span class="m">${y !== Number(thisM.slice(0, 4)) ? `<small style="font-size:10px;color:var(--sub)">${y}/</small>` : ''}${mm}月</span><span class="bar"><i style="width:${(n / max) * 100}%"></i></span><span class="n">${n}<small>日</small></span></div>`; }).join('')
+      : `<div class="empty-note">記録すると、ここに月ごとの日数が並びます。</div>`;
+    html += `</div>`;
+
+    $('main').innerHTML = html;
+
+    $('todayBtn').onclick = () => toggle(t);
+    $('calPrev').onclick = () => { calMonth = addMonths(calMonth, -1); render(); };
+    $('calNext').onclick = () => { if (calMonth < thisM) { calMonth = addMonths(calMonth, 1); render(); } };
+    $('main').querySelectorAll('[data-day]').forEach((b) => b.onclick = () => { if (b.dataset.day <= t) toggle(b.dataset.day); });
+  }
+
+  async function toggle(k) {
+    if (data.days[k]) delete data.days[k]; else data.days[k] = true;
+    await save(); render();
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+    toast(data.days[k] ? `${mdw(k)} をどんよりにしました` : `${mdw(k)} を外しました`);
+  }
+
+  // ---------- シート ----------
+  function openSheet(html) { $('sheet').innerHTML = `<div class="grab"></div>${html}`; $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
+  function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); }
+  $('scrim').onclick = closeSheet;
+
+  let toastT = null;
+  function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+
+  // ---------- 設定：書き出し・取りこみ ----------
+  $('setBtn').onclick = () => {
+    const n = badDays().length;
+    openSheet(`<div class="sh-h"><b>設定</b><button id="sClose">閉じる</button></div>
+      <button class="sub-btn" id="sExport">記録を書き出す（JSON）</button>
+      <button class="sub-btn" id="sImport">書き出したファイルを取りこむ</button>
+      <input type="file" id="sFile" accept="application/json,.json" hidden>
+      <div class="hint">記録はこの端末の中だけに保存されます。機種変更やバックアップのときは書き出しておいてください。取りこむと、いまの記録に足し合わされます（${n}日分を記録中）。</div>
+      <div class="ver">どんより v${APP_VERSION}</div>`);
+    $('sClose').onclick = closeSheet;
+    $('sExport').onclick = () => {
+      const blob = new Blob([JSON.stringify({ app: 'donyori', version: APP_VERSION, exportedAt: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `donyori-${todayISO()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    $('sImport').onclick = () => $('sFile').click();
+    $('sFile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const j = JSON.parse(await f.text());
+        const d = j.data || j;
+        const keys = Object.keys(d.days || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && d.days[k]);
+        keys.forEach((k) => { data.days[k] = true; });
+        await save(); closeSheet(); render(); toast(`${keys.length}日分を取りこみました`);
+      } catch (err) { toast('読みこめませんでした'); }
+    };
+  };
+
+  // ---------- 起動 ----------
+  (async () => {
+    try { db = await openDB(); const v = await idbGet(); if (v) data = { ...blank(), ...v, days: v.days || {} }; } catch (e) {}
+    render();
+    // 日付が変わったら描き直す
+    let lastDay = todayISO();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && todayISO() !== lastDay) { lastDay = todayISO(); calMonth = null; render(); } });
+  })();
+
+  // ---------- 自動アップデート ----------
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('sw.js');
+        const show = (w) => { const b = $('updateBanner'); b.style.display = 'flex'; b.onclick = () => { b.textContent = '更新中…'; w.postMessage('SKIP_WAITING'); }; };
+        if (reg.waiting && navigator.serviceWorker.controller) show(reg.waiting);
+        reg.addEventListener('updatefound', () => { const n = reg.installing; if (!n) return; n.addEventListener('statechange', () => { if (n.state === 'installed' && navigator.serviceWorker.controller) show(n); }); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+        let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (done) return; done = true; location.reload(); });
+      } catch (e) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>
