@@ -102,6 +102,31 @@
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translate(-50%, 20px); background: rgba(30,38,52,.92); color: #fff; font-size: 13.5px; font-weight: 700; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 40; white-space: nowrap; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   #updateBanner { display: none; position: fixed; left: 16px; right: 16px; bottom: calc(84px + var(--safe-b)); z-index: 30; background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-weight: 700; font-size: 14px; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .place-now { background: var(--card); border-radius: 12px; padding: 12px 14px; font-weight: 700; font-size: 14px; }
+  .place-row { display: flex; gap: 8px; margin-top: 8px; }
+  .place-row input { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; background: var(--card); outline: none; -webkit-user-select: text; user-select: text; }
+  .place-row button { border: 0; border-radius: 12px; padding: 0 16px; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
+  .pres { display: block; width: 100%; text-align: left; border: 0; background: var(--card); border-radius: 12px; padding: 10px 14px; margin-top: 6px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .pres small { display: block; font-size: 11.5px; color: var(--sub); font-weight: 500; }
+  .lbl { font-size: 12.5px; font-weight: 700; color: var(--sub); margin: 16px 2px 6px; }
+  .day .wx { position: absolute; top: 2px; right: 3px; font-size: 9px; line-height: 1; }
+  .today .tx em { display: block; font-style: normal; font-size: 12px; color: var(--sub); margin-top: 3px; }
+  .cmp-row { padding: 10px 0; }
+  .cmp-row + .cmp-row { border-top: 1px solid var(--sep); }
+  .cmp-row .q { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .cmp-row .q small { font-weight: 500; color: var(--sub); font-size: 11.5px; margin-left: 4px; }
+  .cmp-bars { display: grid; grid-template-columns: 92px 1fr 40px; gap: 4px 8px; align-items: center; margin-top: 6px; font-size: 11.5px; color: var(--sub); }
+  .cmp-bars .bar { height: 8px; border-radius: 99px; background: #F0F2F6; overflow: hidden; }
+  .cmp-bars .bar i { display: block; height: 100%; border-radius: 99px; background: var(--cloud); }
+  .cmp-bars .bar.o i { background: #C3CAD6; }
+  .cmp-bars b { text-align: right; color: var(--ink); font-size: 13px; }
+  .pv { display: flex; gap: 10px; }
+  .pv div { flex: 1; background: #F6F7FA; border-radius: 12px; padding: 10px 12px; }
+  .pv small { display: block; font-size: 11px; font-weight: 700; color: var(--sub); }
+  .pv b { font-size: 20px; font-weight: 900; color: var(--ink); }
+  .pv b i { font-style: normal; font-size: 11px; color: var(--sub); margin-left: 2px; }
+  .pv div.bad { background: var(--cloud-soft); }
+  .caution { font-size: 11.5px; color: var(--sub); line-height: 1.6; margin: 10px 4px 0; }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 8px; padding: 8px 16px calc(8px + var(--safe-b)); background: rgba(242,244,247,.84); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: .5px solid var(--sep); }
   .tabbar button { flex: 1; max-width: 200px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; font-size: 11px; font-weight: 700; color: var(--faint); padding: 4px 0; cursor: pointer; }
   .tabbar button svg { width: 24px; height: 24px; }
@@ -138,7 +163,7 @@
 
 <script>
 (() => {
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
@@ -163,9 +188,64 @@
   });
   const idbGet = () => new Promise((res) => { const r = db.transaction(STORE).objectStore(STORE).get(KEY); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
   const idbPut = (v) => new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, KEY); t.oncomplete = res; t.onerror = () => rej(t.error); });
-  const blank = () => ({ days: {}, updatedAt: 0 });
+  const blank = () => ({ days: {}, place: null, wx: {}, updatedAt: 0 });
   let data = blank();
   async function save() { data.updatedAt = Date.now(); await idbPut(data); }
+
+  // ---------- 天気（Open-Meteo・無料／キー不要） ----------
+  // data.place = { name, lat, lon }、data.wx = { 'YYYY-MM-DD': { code, tmax, tmin, rain, p, hum } }
+  // p はその日の海面気圧の平均（hPa）。前日差は表示や分析のときに計算する
+  const WXI = (code, rain) => code >= 71 && code <= 86 ? '❄️' : (code >= 51 || rain >= 1) ? '☔' : code >= 3 ? '☁️' : code >= 1 ? '⛅' : '☀️';
+  const isRain = (w) => w && (w.code >= 51 || w.rain >= 1);
+  const addDays = (s, n) => { const d = fromISO(s); d.setDate(d.getDate() + n); return iso(d); };
+  const dP = (k) => { const a = data.wx[k], b = data.wx[addDays(k, -1)]; return a && b && a.p != null && b.p != null ? a.p - b.p : null; };
+  const dT = (k) => { const a = data.wx[k], b = data.wx[addDays(k, -1)]; return a && b && a.tmax != null && b.tmax != null ? a.tmax - b.tmax : null; };
+  const sgn = (x, d = 1) => x == null ? '―' : (x > 0.05 ? '+' : x < -0.05 ? '−' : '±') + Math.abs(x).toFixed(d).replace(/\.0$/, '');
+  function wxLine(k) {
+    const w = data.wx[k]; if (!w) return '';
+    const d = dP(k);
+    return `${WXI(w.code, w.rain)} ${Math.round(w.tmax)}°/${Math.round(w.tmin)}°　気圧 ${Math.round(w.p)}hPa${d != null ? `（前日${sgn(d)}）` : ''}`;
+  }
+  let wxBusy = false;
+  async function fetchWx(api, start, end) {
+    const pl = data.place;
+    const u = `https://${api}.open-meteo.com/v1/${api === 'archive-api' ? 'archive' : 'forecast'}?latitude=${pl.lat}&longitude=${pl.lon}&start_date=${start}&end_date=${end}`
+      + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&hourly=pressure_msl,relative_humidity_2m&timezone=Asia%2FTokyo`;
+    const j = await (await fetch(u)).json();
+    if (!j.daily) return 0;
+    const hp = {}, hh = {};
+    (j.hourly.time || []).forEach((t, i) => { const k = t.slice(0, 10); const v = j.hourly.pressure_msl[i], h = j.hourly.relative_humidity_2m[i];
+      if (v != null) (hp[k] = hp[k] || []).push(v); if (h != null) (hh[k] = hh[k] || []).push(h); });
+    const avg = (a) => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    let n = 0;
+    j.daily.time.forEach((k, i) => {
+      if (j.daily.weather_code[i] == null || !hp[k]) return;
+      data.wx[k] = { code: j.daily.weather_code[i], tmax: j.daily.temperature_2m_max[i], tmin: j.daily.temperature_2m_min[i], rain: j.daily.precipitation_sum[i] || 0, p: Math.round(avg(hp[k]) * 10) / 10, hum: Math.round(avg(hh[k])) };
+      n++;
+    });
+    return n;
+  }
+  // 記録を始めた日の前日（または60日前）から今日まで、足りない日を取る。直近3日はまだ変わるので取り直す
+  async function fillWeather() {
+    if (!data.place || wxBusy || !navigator.onLine) return;
+    const t = todayISO();
+    const first = badDays()[0];
+    let start = addDays(t, -60);
+    if (first && addDays(first, -1) < start) start = addDays(first, -1);
+    const missing = [];
+    for (let k = start; k <= t; k = addDays(k, 1)) if (!data.wx[k] || k >= addDays(t, -2)) missing.push(k);
+    if (!missing.length) return;
+    wxBusy = true;
+    try {
+      const edge = addDays(t, -80);   // これより前は過去データ用の窓口から取る
+      const old = missing.filter((k) => k < edge), recent = missing.filter((k) => k >= edge);
+      let n = 0;
+      if (old.length) n += await fetchWx('archive-api', old[0], old[old.length - 1]);
+      if (recent.length) n += await fetchWx('api', recent[0], recent[recent.length - 1]);
+      if (n) { await save(); tab === 'ana' ? renderAna() : render(); }
+    } catch (_) { /* 通信できないときは次に開いたときにもう一度 */ }
+    wxBusy = false;
+  }
 
   // ---------- 集計 ----------
   const badDays = () => Object.keys(data.days).filter((k) => data.days[k]).sort();
@@ -207,7 +287,7 @@
     // 今日
     const on = !!data.days[t];
     html += `<div class="card today">
-      <div class="tx"><b>今日 ${mdw(t)}</b><span>${on ? 'どんよりの日にしています' : '調子が悪ければ押してください'}</span></div>
+      <div class="tx"><b>今日 ${mdw(t)}</b><span>${on ? 'どんよりの日にしています' : '調子が悪ければ押してください'}</span>${data.wx[t] ? `<em>${wxLine(t)}</em>` : ''}</div>
       <button id="todayBtn" class="${on ? 'on' : ''}">${CLOUD_INK}${on ? 'どんより中' : 'どんより'}</button>
     </div>`;
 
@@ -230,9 +310,10 @@
       if (k > t) cls += ' future';
       if (data.days[k]) cls += ' bad';
       if (k === t) cls += ' today';
-      html += `<button class="${cls}" data-day="${k}"><span class="dn">${d}</span>${data.days[k] ? CLOUD : ''}</button>`;
+      const w = data.wx[k];
+      html += `<button class="${cls}" data-day="${k}"><span class="dn">${d}</span>${w && k <= t ? `<span class="wx">${WXI(w.code, w.rain)}</span>` : ''}${data.days[k] ? CLOUD : ''}</button>`;
     }
-    html += `</div><div class="cal-foot">日付を押すと、どんよりの日になります。もう一度押すと外れます。</div></div>`;
+    html += `</div><div class="cal-foot">日付を押すと、どんよりの日になります。もう一度押すと外れます。${data.place ? '' : '<br>設定で地域を選ぶと、天気と気圧も記録されます。'}</div></div>`;
 
     $('main').innerHTML = html;
 
@@ -301,15 +382,63 @@
     html += `</div>`;
 
 
+    html += weatherAnaHTML(t);
     html += `<div class="ver" style="margin-top:14px">記録 ${badDays().length}日分</div>`;
     $('anaMain').innerHTML = html;
+  }
+
+  // どんよりの日とふつうの日を、天気・気圧でくらべる（記録を始めた日から今日まで）
+  function weatherAnaHTML(t) {
+    let h = `<div class="sec">天気・気圧とのかんけい</div>`;
+    if (!data.place) return h + `<div class="card"><div class="empty-note">設定で地域を選ぶと、天気と気圧を取ってくらべられます。</div></div>`;
+    const first = badDays()[0];
+    if (!first) return h + `<div class="card"><div class="empty-note">どんよりの日を記録すると、ここでくらべられます。</div></div>`;
+    const days = [];
+    for (let k = first; k <= t; k = addDays(k, 1)) if (data.wx[k] && dP(k) != null) days.push(k);
+    const bad = days.filter((k) => data.days[k]), ok = days.filter((k) => !data.days[k]);
+    if (!bad.length || !ok.length) return h + `<div class="card"><div class="empty-note">天気を取っています。少し待つか、あとで開き直してください。</div></div>`;
+    const mean = (a, f) => { const v = a.map(f).filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+    const fmt = (x, d = 1) => x == null ? '―' : x.toFixed(d).replace(/\.0$/, '');
+    h += `<div class="card">
+      <div class="cmp-row" style="padding-top:0"><div class="q">前日からの気圧の変化（平均）</div></div>
+      <div class="pv">
+        <div class="bad"><small>どんよりの日</small><b>${sgn(mean(bad, dP))}<i>hPa</i></b></div>
+        <div><small>ふつうの日</small><b>${sgn(mean(ok, dP))}<i>hPa</i></b></div>
+      </div>
+      <div class="pv" style="margin-top:8px">
+        <div class="bad"><small>どんよりの日の気圧</small><b>${fmt(mean(bad, (k) => data.wx[k].p), 0)}<i>hPa</i></b></div>
+        <div><small>ふつうの日の気圧</small><b>${fmt(mean(ok, (k) => data.wx[k].p), 0)}<i>hPa</i></b></div>
+      </div>
+    </div>`;
+    const conds = [
+      ['気圧が下がった日', '前日より3hPa以上', (k) => dP(k) <= -3],
+      ['雨・雪の日', '', (k) => isRain(data.wx[k])],
+      ['気温が大きく変わった日', '最高気温が前日と5℃以上ちがう', (k) => dT(k) != null && Math.abs(dT(k)) >= 5],
+      ['湿度が高い日', '平均75%以上', (k) => data.wx[k].hum >= 75],
+    ];
+    h += `<div class="card"><div style="font-size:12px;color:var(--sub)">その日がどんよりだった割合</div>`;
+    for (const [name, note, f] of conds) {
+      const yes = days.filter(f), no = days.filter((k) => !f(k));
+      const ry = yes.length ? yes.filter((k) => data.days[k]).length / yes.length : null;
+      const rn = no.length ? no.filter((k) => data.days[k]).length / no.length : null;
+      const pct = (x) => x == null ? '―' : Math.round(x * 100) + '%';
+      h += `<div class="cmp-row"><div class="q">${name}${note ? `<small>${note}</small>` : ''}</div>
+        <div class="cmp-bars">
+          <span>その日（${yes.length}日）</span><span class="bar"><i style="width:${(ry || 0) * 100}%"></i></span><b>${pct(ry)}</b>
+          <span>ほかの日（${no.length}日）</span><span class="bar o"><i style="width:${(rn || 0) * 100}%"></i></span><b>${pct(rn)}</b>
+        </div></div>`;
+    }
+    h += `</div><div class="caution">${esc(data.place.name)} の天気（Open-Meteo）で、${mdw(first)} から今日までの ${days.length}日をくらべています。${bad.length < 10 ? `どんよりの日がまだ${bad.length}日なので、差は偶然のことが多いです。10〜15日たまってから見るのがおすすめです。` : '割合の差が大きいほど、その条件と重なりやすいと言えます（原因とは限りません）。'}</div>`;
+    return h;
   }
 
   async function toggle(k) {
     if (data.days[k]) delete data.days[k]; else data.days[k] = true;
     await save(); render();
+    if (data.place && !data.wx[k]) fillWeather();
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
-    toast(data.days[k] ? `${mdw(k)} をどんよりにしました` : `${mdw(k)} を外しました`);
+    const wl = data.wx[k] ? `　${WXI(data.wx[k].code, data.wx[k].rain)} ${Math.round(data.wx[k].p)}hPa${dP(k) != null ? `（${sgn(dP(k))}）` : ''}` : '';
+    toast((data.days[k] ? `${mdw(k)} をどんよりに` : `${mdw(k)} を外しました`) + wl);
   }
 
   // ---------- シート ----------
@@ -324,12 +453,30 @@
   $('setBtn').onclick = () => {
     const n = badDays().length;
     openSheet(`<div class="sh-h"><b>設定</b><button id="sClose">閉じる</button></div>
+      <div class="lbl">天気をとる地域</div>
+      <div class="place-now">${data.place ? `📍 ${esc(data.place.name)}` : 'まだ選んでいません'}</div>
+      <div class="place-row"><input type="search" id="pq" placeholder="市区町村の名前（例：板橋）"><button id="pqBtn">さがす</button></div>
+      <div id="pres"></div>
+      <div class="hint">選んだ地域の毎日の天気・気温・気圧・湿度を、無料の天気サービス（Open-Meteo）から取ります。過去の日の分もさかのぼって取ります。</div>
+      <div class="lbl">バックアップ</div>
       <button class="sub-btn" id="sExport">記録を書き出す（JSON）</button>
       <button class="sub-btn" id="sImport">書き出したファイルを取りこむ</button>
       <input type="file" id="sFile" accept="application/json,.json" hidden>
       <div class="hint">記録はこの端末の中だけに保存されます。機種変更やバックアップのときは書き出しておいてください。取りこむと、いまの記録に足し合わされます（${n}日分を記録中）。</div>
       <div class="ver">どんより v${APP_VERSION}</div>`);
     $('sClose').onclick = closeSheet;
+    const setPlace = async (p) => { data.place = p; data.wx = {}; await save(); closeSheet(); toast(`📍 ${p.name} にしました`); tab === 'ana' ? renderAna() : render(); fillWeather(); };
+    const search = async () => {
+      const q = $('pq').value.trim(); if (!q) return;
+      $('pres').innerHTML = '<div class="hint">さがしています…</div>';
+      try {
+        const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ja&format=json`)).json();
+        const list = j.results || [];
+        $('pres').innerHTML = list.length ? list.map((x, i) => `<button class="pres" data-i="${i}">${esc(x.name)}<small>${esc([x.admin1, x.country].filter(Boolean).join('・'))}</small></button>`).join('') : '<div class="hint">見つかりませんでした。別の名前でためしてください。</div>';
+        $('pres').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const x = list[+b.dataset.i]; setPlace({ name: [x.name, x.admin1].filter(Boolean).join('・'), lat: +x.latitude.toFixed(3), lon: +x.longitude.toFixed(3) }); });
+      } catch (_) { $('pres').innerHTML = '<div class="hint">通信できませんでした。</div>'; }
+    };
+    $('pqBtn').onclick = search; $('pq').onkeydown = (e) => { if (e.key === 'Enter') search(); };
     $('sExport').onclick = () => {
       const blob = new Blob([JSON.stringify({ app: 'donyori', version: APP_VERSION, exportedAt: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `donyori-${todayISO()}.json`; a.click();
@@ -343,6 +490,7 @@
         const d = j.data || j;
         const keys = Object.keys(d.days || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && d.days[k]);
         keys.forEach((k) => { data.days[k] = true; });
+        if (!data.place && d.place && isFinite(d.place.lat)) { data.place = d.place; data.wx = { ...(d.wx || {}) }; }
         await save(); closeSheet(); tab === 'ana' ? renderAna() : render(); toast(`${keys.length}日分を取りこみました`);
       } catch (err) { toast('読みこめませんでした'); }
     };
@@ -350,12 +498,13 @@
 
   // ---------- 起動 ----------
   (async () => {
-    try { db = await openDB(); const v = await idbGet(); if (v) data = { ...blank(), ...v, days: v.days || {} }; } catch (e) {}
+    try { db = await openDB(); const v = await idbGet(); if (v) data = { ...blank(), ...v, days: v.days || {}, wx: v.wx || {} }; } catch (e) {}
     render();
     if (tab === 'ana') setTab('ana');
+    fillWeather();
     // 日付が変わったら描き直す
     let lastDay = todayISO();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && todayISO() !== lastDay) { lastDay = todayISO(); calMonth = null; tab === 'ana' ? renderAna() : render(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fillWeather(); if (document.visibilityState === 'visible' && todayISO() !== lastDay) { lastDay = todayISO(); calMonth = null; tab === 'ana' ? renderAna() : render(); } });
   })();
 
   // ---------- 自動アップデート ----------
